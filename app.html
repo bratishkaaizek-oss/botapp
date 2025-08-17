@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Exchange MiniApp</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --primary-color: #0088cc;
+            --secondary-color: #f8f9fa;
+            --accent-color: #17a2b8;
+            --text-color: #212529;
+            --border-color: #dee2e6;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            text-align: center;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background-color: #006699;
+        }
+
+        .btn-block {
+            display: block;
+            width: 100%;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+        }
+
+        .btn-success:hover {
+            background-color: #218838;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+        }
+
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+
+        .btn-secondary {
+            background-color: var(--accent-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: #138496;
+        }
+
+        .back-btn {
+            margin-bottom: 15px;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .summary-item {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .wallet-address {
+            background-color: var(--secondary-color);
+            padding: 10px;
+            border-radius: 5px;
+            word-break: break-all;
+            font-family: monospace;
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Шаг 1: Выбор страны -->
+        <div id="countryStep" class="card">
+            <div class="header">
+                <h1>🌍 Выберите страну</h1>
+                <p>Укажите вашу страну для корректного расчета курса</p>
+            </div>
+
+            <div id="countryButtons" class="form-group">
+                <!-- Кнопки стран будут добавлены динамически -->
+            </div>
+        </div>
+
+        <!-- Шаг 2: Выбор криптовалюты -->
+        <div id="cryptoStep" class="card hidden">
+            <button id="backToCountry" class="btn back-btn">🔙 Назад</button>
+            <div class="header">
+                <h1>💰 Выберите криптовалюту</h1>
+                <p id="currentCountry">Страна: Россия</p>
+            </div>
+
+            <div id="cryptoButtons" class="form-group">
+                <!-- Кнопки криптовалют будут добавлены динамически -->
+            </div>
+        </div>
+
+        <!-- Шаг 3: Выбор сети USDT (если выбрана) -->
+        <div id="networkStep" class="card hidden">
+            <button id="backToCrypto" class="btn back-btn">🔙 Назад</button>
+            <div class="header">
+                <h1>🔗 Выберите сеть</h1>
+                <p>Вы выбрали USDT. Укажите сеть для перевода</p>
+            </div>
+
+            <div class="form-group">
+                <button id="trc20Btn" class="btn btn-block" style="margin-bottom: 10px;">TRC20</button>
+                <button id="erc20Btn" class="btn btn-block">ERC20</button>
+            </div>
+        </div>
+
+        <!-- Шаг 4: Ввод суммы -->
+        <div id="amountStep" class="card hidden">
+            <button id="backToNetwork" class="btn back-btn">🔙 Назад</button>
+            <div class="header">
+                <h1>🔢 Введите сумму</h1>
+                <p id="currentCrypto">Криптовалюта: TON</p>
+            </div>
+
+            <div class="form-group">
+                <label for="amountInput">Количество для продажи:</label>
+                <input type="number" id="amountInput" class="form-control" step="0.00000001" min="0.00000001">
+                <p id="amountError" class="alert alert-danger hidden">Пожалуйста, введите положительное число</p>
+            </div>
+
+            <button id="confirmAmount" class="btn btn-block">Продолжить</button>
+        </div>
+
+        <!-- Шаг 5: Ввод реквизитов -->
+        <div id="detailsStep" class="card hidden">
+            <button id="backToAmount" class="btn back-btn">🔙 Назад</button>
+            <div class="header">
+                <h1>💳 Введите реквизиты</h1>
+                <p id="amountSummary">Сумма: 100 TON</p>
+            </div>
+
+            <div class="form-group">
+                <label for="paymentDetails">Ваши реквизиты для получения платежа:</label>
+                <input type="text" id="paymentDetails" class="form-control" placeholder="Номер карты, кошелька и т.д.">
+                <p id="detailsError" class="alert alert-danger hidden">Пожалуйста, укажите реквизиты</p>
+            </div>
+
+            <button id="confirmDetails" class="btn btn-block">Подтвердить</button>
+        </div>
+
+        <!-- Шаг 6: Подтверждение сделки -->
+        <div id="confirmationStep" class="card hidden">
+            <div class="header">
+                <h1>📊 Подтверждение сделки</h1>
+                <p>Проверьте данные перед отправкой</p>
+            </div>
+
+            <div id="dealSummary">
+                <!-- Данные сделки будут добавлены динамически -->
+            </div>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <button id="confirmDeal" class="btn btn-success btn-block" style="margin-bottom: 10px;">✅ Подтвердить</button>
+                <button id="cancelDeal" class="btn btn-danger btn-block">❌ Отменить</button>
+            </div>
+        </div>
+
+        <!-- Шаг 7: Инструкция по оплате -->
+        <div id="paymentStep" class="card hidden">
+            <div class="header">
+                <h1>💼 Переведите средства</h1>
+                <p>Сделка подтверждена</p>
+            </div>
+
+            <div id="paymentSummary">
+                <!-- Инструкции по оплате будут добавлены динамически -->
+            </div>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <button id="paymentSent" class="btn btn-success btn-block">✅ Я перевел</button>
+            </div>
+        </div>
+
+        <!-- Шаг 8: Завершение -->
+        <div id="finalStep" class="card hidden">
+            <div class="header">
+                <h1>✅ Готово!</h1>
+            </div>
+
+            <div class="alert alert-success">
+                <p>Отлично! Средства будут зачислены в течение нескольких часов.</p>
+                <p>Вы можете закрыть это окно или начать новую сделку.</p>
+            </div>
+
+            <button id="newDeal" class="btn btn-block">Новая сделка</button>
+        </div>
+    </div>
+
+    <script>
+        // Данные приложения (аналогичные данным бота)
+        const COUNTRIES = {
+            "Россия": {"currency": "RUB", "rate": 78.6},
+            "Украина": {"currency": "UAH", "rate": 41.31},
+            "Беларусь": {"currency": "BYN", "rate": 2.98},
+            "Казахстан": {"currency": "KZT", "rate": 541},
+            "Узбекистан": {"currency": "UZS", "rate": 12552}
+        };
+
+        const CRYPTOS = {
+            "TON": {"price": 3.34},
+            "USDT": {"price": 1.0},
+            "Bitcoin": {"price": 116522.20},
+            "Ethereum": {"price": 4416.23}
+        };
+
+        const CRYPTO_WALLETS = {
+            "TON": "UQBtDqwLBj3Czu8iKdxejTr4g1hvtX0wwWAJ4bFkv5R18ud6",
+            "USDT_TRC20": "TP3sTHRBvt2rPboaqiycPJDUzfWnLtTjHs",
+            "USDT_ERC20": "0xb57f078fFaf54fD72881b55eD2Ed7B65f2a28b45",
+            "Bitcoin": "bc1qca7hyd9tjrg0htaepgmt3zcymq679lxe9c5cux",
+            "Ethereum": "0xb57f078fFaf54fD72881b55eD2Ed7B65f2a28b45"
+        };
+
+        // Текущее состояние приложения
+        let appState = {
+            country: null,
+            crypto: null,
+            network: null,
+            amount: null,
+            paymentDetails: null
+        };
+
+        // Инициализация Telegram WebApp
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.MainButton.hide();
+
+        // DOM элементы
+        const steps = {
+            country: document.getElementById('countryStep'),
+            crypto: document.getElementById('cryptoStep'),
+            network: document.getElementById('networkStep'),
+            amount: document.getElementById('amountStep'),
+            details: document.getElementById('detailsStep'),
+            confirmation: document.getElementById('confirmationStep'),
+            payment: document.getElementById('paymentStep'),
+            final: document.getElementById('finalStep')
+        };
+
+        // Инициализация приложения
+        document.addEventListener('DOMContentLoaded', function() {
+            initCountryStep();
+            setupEventListeners();
+        });
+
+        // Инициализация шага выбора страны
+        function initCountryStep() {
+            const container = document.getElementById('countryButtons');
+            container.innerHTML = '';
+
+            const countries = Object.keys(COUNTRIES);
+
+            for (let i = 0; i < countries.length; i += 2) {
+                const row = document.createElement('div');
+                row.className = 'form-group';
+                row.style.display = 'flex';
+                row.style.gap = '10px';
+                row.style.marginBottom = '10px';
+
+                // Первая кнопка в ряду
+                const btn1 = createCountryButton(countries[i]);
+                row.appendChild(btn1);
+
+                // Вторая кнопка в ряду (если есть)
+                if (i + 1 < countries.length) {
+                    const btn2 = createCountryButton(countries[i + 1]);
+                    row.appendChild(btn2);
+                }
+
+                container.appendChild(row);
+            }
+        }
+
+        function createCountryButton(country) {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.style.flex = '1';
+            btn.textContent = country;
+
+            btn.addEventListener('click', function() {
+                appState.country = country;
+                document.getElementById('currentCountry').textContent = `Страна: ${country}`;
+                initCryptoStep();
+                showStep('crypto');
+            });
+
+            return btn;
+        }
+
+        // Инициализация шага выбора криптовалюты
+        function initCryptoStep() {
+            const container = document.getElementById('cryptoButtons');
+            container.innerHTML = '';
+
+            const cryptos = Object.keys(CRYPTOS);
+
+            for (let i = 0; i < cryptos.length; i += 2) {
+                const row = document.createElement('div');
+                row.className = 'form-group';
+                row.style.display = 'flex';
+                row.style.gap = '10px';
+                row.style.marginBottom = '10px';
+
+                // Первая кнопка в ряду
+                const btn1 = createCryptoButton(cryptos[i]);
+                row.appendChild(btn1);
+
+                // Вторая кнопка в ряду (если есть)
+                if (i + 1 < cryptos.length) {
+                    const btn2 = createCryptoButton(cryptos[i + 1]);
+                    row.appendChild(btn2);
+                }
+
+                container.appendChild(row);
+            }
+        }
+
+        function createCryptoButton(crypto) {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.style.flex = '1';
+            btn.textContent = crypto;
+
+            btn.addEventListener('click', function() {
+                appState.crypto = crypto;
+                document.getElementById('currentCrypto').textContent = `Криптовалюта: ${crypto}`;
+
+                if (crypto === 'USDT') {
+                    showStep('network');
+                } else {
+                    appState.network = null;
+                    showStep('amount');
+                }
+            });
+
+            return btn;
+        }
+
+        // Настройка обработчиков событий
+        function setupEventListeners() {
+            // Кнопки "Назад"
+            document.getElementById('backToCountry').addEventListener('click', function() {
+                showStep('country');
+            });
+
+            document.getElementById('backToCrypto').addEventListener('click', function() {
+                showStep('crypto');
+            });
+
+            document.getElementById('backToNetwork').addEventListener('click', function() {
+                showStep('network');
+            });
+
+            document.getElementById('backToAmount').addEventListener('click', function() {
+                showStep('amount');
+            });
+
+            // Кнопки выбора сети USDT
+            document.getElementById('trc20Btn').addEventListener('click', function() {
+                appState.network = 'TRC20';
+                showStep('amount');
+            });
+
+            document.getElementById('erc20Btn').addEventListener('click', function() {
+                appState.network = 'ERC20';
+                showStep('amount');
+            });
+
+            // Подтверждение суммы
+            document.getElementById('confirmAmount').addEventListener('click', function() {
+                const amountInput = document.getElementById('amountInput');
+                const amount = parseFloat(amountInput.value);
+
+                if (isNaN(amount) || amount <= 0) {
+                    document.getElementById('amountError').classList.remove('hidden');
+                    return;
+                }
+
+                document.getElementById('amountError').classList.add('hidden');
+                appState.amount = amount;
+
+                // Обновляем текст с суммой
+                const cryptoText = appState.crypto === 'USDT' ?
+                    `${appState.crypto} (${appState.network})` : appState.crypto;
+                document.getElementById('amountSummary').textContent =
+                    `Сумма: ${amount} ${cryptoText}`;
+
+                showStep('details');
+            });
+
+            // Подтверждение реквизитов
+            document.getElementById('confirmDetails').addEventListener('click', function() {
+                const detailsInput = document.getElementById('paymentDetails');
+                const details = detailsInput.value.trim();
+
+                if (!details) {
+                    document.getElementById('detailsError').classList.remove('hidden');
+                    return;
+                }
+
+                document.getElementById('detailsError').classList.add('hidden');
+                appState.paymentDetails = details;
+
+                // Подготовка данных для подтверждения
+                prepareConfirmation();
+                showStep('confirmation');
+            });
+
+            // Подтверждение сделки
+            document.getElementById('confirmDeal').addEventListener('click', function() {
+                preparePaymentInstructions();
+                showStep('payment');
+            });
+
+            // Отмена сделки
+            document.getElementById('cancelDeal').addEventListener('click', function() {
+                resetApp();
+                showStep('country');
+            });
+
+            // Подтверждение перевода
+            document.getElementById('paymentSent').addEventListener('click', function() {
+                sendDataToBot();
+                showStep('final');
+            });
+
+            // Новая сделка
+            document.getElementById('newDeal').addEventListener('click', function() {
+                resetApp();
+                showStep('country');
+            });
+        }
+
+        // Подготовка данных для подтверждения сделки
+        function prepareConfirmation() {
+            const container = document.getElementById('dealSummary');
+            container.innerHTML = '';
+
+            const country = appState.country;
+            const countryData = COUNTRIES[country];
+            const crypto = appState.crypto;
+            const cryptoData = CRYPTOS[crypto];
+            const amount = appState.amount;
+            const network = appState.network;
+
+            const totalUsd = amount * cryptoData.price;
+            const totalLocal = totalUsd * countryData.rate;
+            const cryptoText = crypto === 'USDT' ? `${crypto} (${network})` : crypto;
+
+            // Создаем элементы сводки
+            addSummaryItem(container, 'Страна', country);
+            addSummaryItem(container, 'Криптовалюта', `${amount} ${cryptoText}`);
+            addSummaryItem(container, 'Сумма', `$${totalUsd.toFixed(2)} (${totalLocal.toFixed(2)} ${countryData.currency})`);
+            addSummaryItem(container, 'Реквизиты', appState.paymentDetails);
+        }
+
+        // Подготовка инструкций по оплате
+        function preparePaymentInstructions() {
+            const container = document.getElementById('paymentSummary');
+            container.innerHTML = '';
+
+            const country = appState.country;
+            const countryData = COUNTRIES[country];
+            const crypto = appState.crypto;
+            const cryptoData = CRYPTOS[crypto];
+            const amount = appState.amount;
+            const network = appState.network;
+
+            const totalUsd = amount * cryptoData.price;
+            const totalLocal = totalUsd * countryData.rate;
+            const cryptoText = crypto === 'USDT' ? `${crypto} (${network})` : crypto;
+
+            // Получаем адрес кошелька
+            let walletKey = crypto;
+            if (crypto === 'USDT') {
+                walletKey = `USDT_${network}`;
+            }
+            const walletAddress = CRYPTO_WALLETS[walletKey];
+
+            // Создаем элементы сводки
+            addSummaryItem(container, 'Вы продаете', `${amount} ${cryptoText}`);
+            addSummaryItem(container, 'Сумма', `$${totalUsd.toFixed(2)} (${totalLocal.toFixed(2)} ${countryData.currency})`);
+            addSummaryItem(container, 'Реквизиты', appState.paymentDetails);
+
+            // Добавляем адрес кошелька
+            const walletItem = document.createElement('div');
+            walletItem.className = 'summary-item';
+            walletItem.innerHTML = `
+                <strong>Кошелек для перевода:</strong>
+                <div class="wallet-address">${walletAddress}</div>
+                <p>Переведите указанную сумму на этот адрес. После перевода нажмите "Я перевел".</p>
+            `;
+            container.appendChild(walletItem);
+        }
+
+        // Отправка данных в бота
+        function sendDataToBot() {
+            const data = {
+                country: appState.country,
+                crypto: appState.crypto,
+                network: appState.network,
+                amount: appState.amount,
+                paymentDetails: appState.paymentDetails,
+                userId: tg.initDataUnsafe.user?.id,
+                username: tg.initDataUnsafe.user?.username
+            };
+
+            // В реальном приложении здесь будет отправка данных в бота
+            console.log('Данные для отправки в бота:', data);
+
+            // В MiniApp можно отправить данные боту через Telegram WebApp
+            tg.sendData(JSON.stringify(data));
+
+            // Можно закрыть MiniApp после отправки
+            // tg.close();
+        }
+
+        // Вспомогательные функции
+        function addSummaryItem(container, label, value) {
+            const item = document.createElement('div');
+            item.className = 'summary-item';
+            item.innerHTML = `<strong>${label}:</strong> ${value}`;
+            container.appendChild(item);
+        }
+
+        function showStep(stepName) {
+            // Скрываем все шаги
+            Object.values(steps).forEach(step => {
+                step.classList.add('hidden');
+            });
+
+            // Показываем нужный шаг
+            steps[stepName].classList.remove('hidden');
+        }
+
+        function resetApp() {
+            appState = {
+                country: null,
+                crypto: null,
+                network: null,
+                amount: null,
+                paymentDetails: null
+            };
+
+            // Сбрасываем поля ввода
+            document.getElementById('amountInput').value = '';
+            document.getElementById('paymentDetails').value = '';
+        }
+    </script>
+</body>
+</html>
